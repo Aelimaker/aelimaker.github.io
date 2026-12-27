@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aelicard: make a card</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Caveat:wght@700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2147;--glass:rgba(255,255,255,.6);--line:rgba(255,255,255,.9);--a:#cfd6ff;--b:#ffd9e8;--c:#d4f5ec;--hi:#4b47d6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#eef0ff;--glass:rgba(30,32,66,.65);--line:rgba(255,255,255,.14);--a:#1b1d46;--b:#3a1f40;--c:#10343a;--hi:#8f8bff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:500 16px "Baloo 2",system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--a),var(--b) 55%,var(--c)) fixed;padding:16px}
+h1{margin:0 0 12px;font-size:28px}
+main{display:grid;gap:16px;max-width:920px;margin:auto}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr;align-items:start}h1{grid-column:1/-1}}
+canvas{width:100%;border-radius:20px;touch-action:none;box-shadow:0 20px 40px -20px #0006}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:16px;backdrop-filter:blur(10px);display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,textarea,select,button{font:inherit;color:inherit;border:1px solid var(--line);background:var(--glass);border-radius:12px;padding:8px 12px}
+input[type=text],textarea{width:100%}
+input[type=color]{padding:2px;width:48px;height:40px}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hi)}
+.main{background:var(--hi);color:#fff;font-weight:700}
+.on{outline:3px solid var(--hi)}
+
+:root{--glass:rgba(255,255,255,.38)}
+@media (prefers-color-scheme:dark){:root{--glass:rgba(255,255,255,.08)}}
+body{overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;filter:blur(60px);opacity:.55}
+body::before{background:#8d7bff;top:-25vmax;left:-20vmax}
+body::after{background:#ff86b8;bottom:-30vmax;right:-20vmax}
+h1{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+h1 small{font-size:16px;font-weight:500}
+.panel,#gallery{box-shadow:inset 0 1px 0 var(--line),0 24px 50px -30px #1f214788;backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+#gallery{grid-column:1/-1;display:flex;gap:12px;overflow-x:auto;padding:14px;background:var(--glass);border:1px solid var(--line);border-radius:22px}
+#gallery button{flex:0 0 104px;padding:6px;display:grid;gap:4px;font-size:14px}
+#gallery img{width:100%;border-radius:8px}
+main>*{min-width:0}
+button{transition:transform .15s}button:active{transform:scale(.95)}
+.view{max-width:460px;grid-template-columns:1fr!important}
+.view #gallery,.view .panel{display:none}
+.view canvas{touch-action:auto;pointer-events:none}
+
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+main{max-width:1000px}
+h1{display:none}
+nav{position:sticky;top:8px;z-index:5;display:flex;gap:16px;align-items:center;max-width:1000px;margin:0 auto 24px;padding:10px 16px;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav b{font-size:22px;margin-right:auto}
+a{color:inherit;text-decoration:none}
+a.main{padding:8px 16px;border-radius:99px}
+.hero{text-align:center;max-width:640px;margin:32px auto}
+.hero h2{font:400 clamp(34px,7vw,58px)/1.1 "DM Serif Display",serif;margin:0 0 12px}
+h3{grid-column:1/-1;margin:16px 0 0;font-size:24px;text-align:center}
+#gallery{flex-wrap:wrap;justify-content:center;overflow:visible}
+#gallery button{flex-basis:clamp(96px,28vw,160px)}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0;padding:0;list-style-position:inside}
+.steps li{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px}
+footer{text-align:center;padding:32px 0 8px}
+.wa{background:#12714a;color:#fff;font-weight:700}
+.viewing .hero,.viewing nav a,.viewing h3,.viewing .steps{display:none}
+</style>
+</head>
+<body>
+<nav><b>Aelicard</b><a href="javascript:void 0" data-go="gallery">Cards</a><a class="main" href="javascript:void 0" data-go="c">Create</a></nav>
+<header class="hero"><h2>Cards that feel like you</h2><p>Pick an occasion, add your photo and words, then send it. Free, with no sign-up.</p><button class="main" data-go="gallery">Start creating</button></header>
+<main>
+<h1>Aelicard <small id="tag">Make a card, share a little joy</small></h1>
+<h3>Choose an occasion</h3>
+<div id="gallery"></div>
+<h3>Make it yours</h3>
+<canvas id="c" width="1080" height="1350" aria-label="Card preview"></canvas>
+<div class="panel">
+<div class="row"><label>Add your photo <input type="file" id="photo" accept="image/*"></label><button id="nophoto">Remove photo</button></div>
+<input type="text" id="title" aria-label="Heading" maxlength="60">
+<textarea id="msg" rows="3" aria-label="Message" maxlength="220"></textarea>
+<input type="text" id="from" aria-label="From" maxlength="40">
+<div class="row">
+<label>Top <input type="color" id="c1"></label>
+<label>Bottom <input type="color" id="c2"></label>
+<label>Text <input type="color" id="ink"></label>
+<select id="font" aria-label="Font"><option>DM Serif Display</option><option>Baloo 2</option><option>Caveat</option></select>
+</div>
+<div class="row" id="stickers"></div>
+<div class="row">
+<label>Your own sticker <input type="file" id="file" accept="image/*"></label>
+<button id="del">Remove selected sticker</button>
+</div>
+<button class="wa" id="wa">Send on WhatsApp</button>
+<button class="main" id="save">Download card</button>
+<button id="share">Copy share link</button>
+<input type="text" id="link" aria-label="Share link" readonly hidden>
+</div>
+<h3>How it works</h3>
+<ol class="steps"><li>Choose a card for your occasion.</li><li>Add a photo, a message and stickers.</li><li>Send it on WhatsApp or download it.</li></ol>
+</main>
+<footer>Aelicard. Made for happy moments.</footer>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+const T=[
+['Birthday','#ffd1dc','#ffe9a8','#5a1f4a','Happy birthday!','Hope your day is full of cake and laughter.','🎂'],
+['Wedding','#fdfbf7','#dfe8dc','#33493a','Together forever','Please join us to celebrate our wedding.','💍'],
+['Eid','#0f4c4a','#1b2a52','#ffe6a3','Eid Mubarak','May your home be filled with joy and peace.','🌙'],
+['New Year','#141238','#4a2a78','#ffffff','Happy New Year','Here’s to a bright year ahead.','🎆'],
+['Christmas','#0f5132','#8b1e2d','#fff6e0','Merry Christmas','Wishing you a warm and happy season.','🎄'],
+['Thank you','#d7f0ff','#e8dcff','#24306b','Thank you','Your kindness meant so much to me.','💐'],
+['Party','#ff8ac6','#7b6cff','#ffffff','You’re invited','Saturday at 6 pm. Bring your dancing shoes!','🎉'],
+['Graduation','#1d2b53','#3b5998','#ffd76a','Congratulations','You worked hard and you did it.','🎓'],
+['New baby','#e3f6f1','#fff1e6','#3d5a80','Welcome, little one','So happy for your growing family.','🧸'],
+['Get well','#fff4c2','#c9f2d0','#2f4b3c','Get well soon','Sending you rest and good thoughts.','🌻']];
+let s={c1:'',c2:'',ink:'',title:'',msg:'',from:'With love',font:'DM Serif Display',st:[]},sel=null,drag=false;
+const fields=['title','msg','from','c1','c2','ink','font'];
+function use(t){Object.assign(s,{c1:t[1],c2:t[2],ink:t[3],title:t[4],msg:t[5],st:[{e:t[6],x:540,y:260}]});sel=null;sync();draw()}
+function sync(){fields.forEach(k=>$(k).value=s[k])}
+function wrap(text,y,size,max){
+x.font=size+'px "'+s.font+'"';let lines=[],l='';
+for(const w of text.split(/\s+/)){const n=l?l+' '+w:w;if(x.measureText(n).width>max&&l){lines.push(l);l=w}else l=n}
+lines.push(l);lines.forEach((t,i)=>x.fillText(t,540,y+i*size*1.2,max));return y+lines.length*size*1.2}
+function draw(clean){
+const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,s.c1);g.addColorStop(1,s.c2);x.fillStyle=g;x.fillRect(0,0,1080,1350);
+x.strokeStyle=s.ink;x.lineWidth=4;x.globalAlpha=.35;x.strokeRect(45,45,990,1260);x.globalAlpha=1;
+x.fillStyle=s.ink;x.textAlign='center';x.textBaseline='middle';
+const p=s.photo;if(p){const k=Math.max(900/p.width,560/p.height),w=900/k,q=560/k;x.drawImage(p,(p.width-w)/2,(p.height-q)/2,w,q,90,90,900,560)}
+const y=wrap(s.title,p?750:560,p?90:110,900);wrap(s.msg,y+60,56,820);wrap(s.from,1210,48,900);
+for(const t of s.st){
+if(t.img){const r=240/Math.max(t.img.width,t.img.height),w=t.img.width*r,h=t.img.height*r;x.drawImage(t.img,t.x-w/2,t.y-h/2,w,h)}
+else{x.font='200px serif';x.fillStyle='#000';x.fillText(t.e,t.x,t.y)}
+if(t===sel&&!clean){x.setLineDash([14,10]);x.strokeStyle=s.ink;x.strokeRect(t.x-130,t.y-130,260,260);x.setLineDash([])}}
+if(!location.hash.startsWith('#card='))try{localStorage.setItem('aelimaker',JSON.stringify({...s,photo:null,st:s.st.filter(t=>!t.img)}))}catch(e){}}
+function add(o){sel={...o,x:540,y:950};s.st.push(sel);draw()}
+['🎂','🎈','❤️','⭐','🌸','🌙','🎁','🦋','✨','🎄'].forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>add({e});$('stickers').append(b)});
+fields.forEach(k=>$(k).oninput=()=>{s[k]=$(k).value;document.fonts.load('50px "'+s.font+'"').finally(()=>draw())});
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*1080/r.width,(e.clientY-r.top)*1350/r.height]};
+cv.onpointerdown=e=>{const[px,py]=pos(e);sel=[...s.st].reverse().find(t=>Math.abs(t.x-px)<130&&Math.abs(t.y-py)<130)||null;drag=!!sel;if(drag)cv.setPointerCapture(e.pointerId);draw()};
+cv.onpointermove=e=>{if(drag){[sel.x,sel.y]=pos(e);draw()}};
+cv.onpointerup=cv.onpointercancel=()=>drag=false;
+$('del').onclick=()=>{s.st=s.st.filter(t=>t!==sel);sel=null;draw()};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>add({img});img.src=URL.createObjectURL(f);e.target.value=''};
+$('save').onclick=()=>{draw(true);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='aelimaker-card.png';a.click();draw()})};
+
+function gallery(){const keep={...s};T.forEach(t=>{use(t);draw(true);const b=document.createElement('button'),i=new Image();i.src=cv.toDataURL('image/jpeg',.6);i.alt='';b.append(i,t[0]);b.onclick=()=>{use(t);[...$('gallery').children].forEach(c=>c.classList.toggle('on',c===b))};$('gallery').append(b)});Object.assign(s,keep);sel=null;sync();draw()}
+$('share').onclick=async()=>{const d={};fields.forEach(k=>d[k]=s[k]);d.st=s.st.filter(t=>!t.img);
+const code=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))));
+const url=location.href.split('#')[0]+'#card='+code;$('link').value=url;$('link').hidden=false;$('link').select();
+const own=s.st.some(t=>t.img)?' Your own picture sticker is not in the link.':'';
+try{await navigator.clipboard.writeText(url);$('share').textContent='Link copied.'+own}catch(e){$('share').textContent='Copy the link below.'+own}};
+function shared(){if(!location.hash.startsWith('#card='))return false;
+try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(6)),c=>c.charCodeAt(0))));
+fields.forEach(k=>s[k]=String(d[k]));s.st=d.st;sel=null;document.querySelector('main').classList.add('view');document.body.classList.add('viewing');$('tag').textContent='A card for you';
+document.fonts.load('50px "'+s.font+'"').finally(()=>draw(true));return true}catch(e){return false}}
+$('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{s.photo=i;draw()};i.src=URL.createObjectURL(f);e.target.value=''};
+$('nophoto').onclick=()=>{s.photo=null;draw()};
+$('wa').onclick=()=>{draw(true);cv.toBlob(async b=>{draw();const f=new File([b],'aelicard.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}
+else{$('save').click();$('wa').textContent='Card downloaded. Attach it in WhatsApp.'}})};
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>$(a.dataset.go).scrollIntoView());
+window.onhashchange=()=>location.reload();
+document.fonts.load('50px "DM Serif Display"').finally(()=>{
+if(shared())return;
+let d=null;try{d=JSON.parse(localStorage.getItem('aelimaker'))}catch(e){}
+use(T[0]);if(d){Object.assign(s,d)}
+gallery()});
+</script>
+</body>
+</html>
